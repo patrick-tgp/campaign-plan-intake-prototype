@@ -1,0 +1,89 @@
+'use client'
+
+// Mirrors gp-webapp/app/dashboard/components/tasks/TasksList.tsx +
+// WeeklyTaskNavigator — lists tasks for the selected week with prev/next
+// week navigation. Tasks are filtered by `week` field on the fixture.
+import { useMemo, useState } from 'react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { format, addDays } from 'date-fns'
+import { Card } from './Card'
+import { TaskItem } from './TaskItem'
+import { tasks, campaign, TODAY } from '@/lib/fixtures'
+
+const WEEK_NUMBERS = Array.from(
+  new Set(tasks.map((t) => t.week)),
+).sort((a, b) => a - b)
+const MIN_WEEK = WEEK_NUMBERS[0] ?? 1
+const MAX_WEEK = WEEK_NUMBERS[WEEK_NUMBERS.length - 1] ?? 1
+
+function weekLabel(week: number): string {
+  // Week 1 starts on TODAY; subsequent weeks add 7 days each.
+  const start = addDays(new Date(TODAY + 'T00:00:00'), (week - 1) * 7)
+  const end = addDays(start, 6)
+  const startMonth = format(start, 'MMM')
+  const endMonth = format(end, 'MMM')
+  return startMonth === endMonth
+    ? `${startMonth} ${format(start, 'd')}–${format(end, 'd')}`
+    : `${format(start, 'MMM d')} – ${format(end, 'MMM d')}`
+}
+
+export function TasksSection() {
+  const [selectedWeek, setSelectedWeek] = useState(1)
+  const weekTasks = useMemo(
+    () => tasks.filter((t) => t.week === selectedWeek),
+    [selectedWeek],
+  )
+  const isPro = campaign.isPro ?? false
+  const isThisWeek = selectedWeek === 1
+  const canGoPrev = selectedWeek > MIN_WEEK
+  const canGoNext = selectedWeek < MAX_WEEK
+
+  return (
+    <Card className="gap-0 p-0">
+      {/* Header: week navigator */}
+      <div className="flex items-center gap-3 px-6 py-3 border-b border-gray-200">
+        <button
+          type="button"
+          onClick={() => canGoPrev && setSelectedWeek((w) => w - 1)}
+          disabled={!canGoPrev}
+          aria-label="Previous week"
+          className="size-8 flex items-center justify-center rounded-md border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ArrowLeft size={16} />
+        </button>
+        <button
+          type="button"
+          onClick={() => canGoNext && setSelectedWeek((w) => w + 1)}
+          disabled={!canGoNext}
+          aria-label="Next week"
+          className="size-8 flex items-center justify-center rounded-md border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ArrowRight size={16} />
+        </button>
+        <div className="flex flex-col font-opensans">
+          <span className="text-base font-semibold">
+            {isThisWeek ? 'This week' : weekLabel(selectedWeek)}
+          </span>
+          {!isThisWeek && (
+            <span className="text-xs text-gray-500">Week {selectedWeek}</span>
+          )}
+        </div>
+      </div>
+
+      {/* Tasks list */}
+      {weekTasks.length === 0 ? (
+        <div className="p-6 text-center text-sm text-gray-500 font-opensans">
+          No tasks scheduled for this week.
+        </div>
+      ) : (
+        <ul className="list-none p-0 m-0">
+          {weekTasks.map((t) => (
+            <li key={t.id}>
+              <TaskItem task={t} isPro={isPro} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
