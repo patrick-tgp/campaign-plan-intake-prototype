@@ -53,3 +53,23 @@ export function clearCheckIn(): void {
 export function totalWeeklyHours(h: WeeklyHours): number {
   return h.mon + h.tue + h.wed + h.thu + h.fri + h.sat + h.sun
 }
+
+// Tracks whether the user has already dismissed the rebalance modal for the
+// current check-in payload. Stores the payload's submittedAt timestamp.
+const ACK_KEY = 'campaign-check-in-acknowledged-at'
+
+export function loadAcknowledgedAt(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage.getItem(ACK_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveAcknowledgedAt(submittedAt: string): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(ACK_KEY, submittedAt)
+  } catch {}
+}

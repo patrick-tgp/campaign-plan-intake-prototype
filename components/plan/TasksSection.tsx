@@ -3,18 +3,19 @@
 // Mirrors gp-webapp/app/dashboard/components/tasks/TasksList.tsx +
 // WeeklyTaskNavigator — lists tasks for the selected week with prev/next
 // week navigation. Tasks are filtered by `week` field on the fixture.
+//
+// After a weekly check-in, tasks assigned to volunteers no longer on the
+// roster are dropped (the candidate's "You" tasks always remain).
 import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { format, addDays } from 'date-fns'
 import { Card } from './Card'
 import { TaskItem } from './TaskItem'
-import { tasks, campaign, TODAY } from '@/lib/fixtures'
+import { tasks, campaign, initialIntake, TODAY } from '@/lib/fixtures'
+import { useCheckInPayload } from '@/lib/useCheckInPayload'
 
-const WEEK_NUMBERS = Array.from(
-  new Set(tasks.map((t) => t.week)),
-).sort((a, b) => a - b)
-const MIN_WEEK = WEEK_NUMBERS[0] ?? 1
-const MAX_WEEK = WEEK_NUMBERS[WEEK_NUMBERS.length - 1] ?? 1
+const MIN_WEEK = 1
+const MAX_WEEK = Math.max(...tasks.map((t) => t.week), 1)
 
 function weekLabel(week: number): string {
   // Week 1 starts on TODAY; subsequent weeks add 7 days each.
@@ -29,9 +30,30 @@ function weekLabel(week: number): string {
 
 export function TasksSection() {
   const [selectedWeek, setSelectedWeek] = useState(1)
+  const { payload } = useCheckInPayload()
+
+  // Build the active volunteer-name set: post-check-in roster if updated,
+  // otherwise the original intake roster.
+  const activeAssignees = useMemo(() => {
+    const roster =
+      payload && payload.volChanged && payload.newVolunteers
+        ? payload.newVolunteers
+        : initialIntake.volunteers
+    const names = new Set<string>(['You'])
+    for (const v of roster) {
+      if (v.name) names.add(v.name)
+    }
+    return names
+  }, [payload])
+
   const weekTasks = useMemo(
-    () => tasks.filter((t) => t.week === selectedWeek),
-    [selectedWeek],
+    () =>
+      tasks.filter(
+        (t) =>
+          t.week === selectedWeek &&
+          (!t.assignee || activeAssignees.has(t.assignee)),
+      ),
+    [selectedWeek, activeAssignees],
   )
   const isPro = campaign.isPro ?? false
   const isThisWeek = selectedWeek === 1

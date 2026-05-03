@@ -10,12 +10,14 @@ import { ProgressSection } from '@/components/plan/ProgressSection'
 import { FundraisingVerdictSection } from '@/components/plan/FundraisingVerdictSection'
 import { TasksSection } from '@/components/plan/TasksSection'
 import { CheckInLauncher } from '@/components/checkin/CheckInLauncher'
+import { PlanRebalanceLauncher } from '@/components/plan/PlanRebalancedModal'
 import { fundraisingTarget } from '@/lib/fixtures'
 import Link from 'next/link'
 
 export default function DashboardPage() {
   return (
     <DashboardChrome contentClassName="!p-0">
+      <PlanRebalanceLauncher />
       <div className="mx-auto w-full max-w-160 flex flex-col gap-6 px-4 py-8 md:px-0">
         <HeaderSection weeksUntilElection={fundraisingTarget.weeksRemaining} />
         <ProgressSection />
